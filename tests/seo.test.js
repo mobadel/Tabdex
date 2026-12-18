@@ -39,6 +39,8 @@ for (const url of urls) {
     const url = `https://tabdex.ir/convert/${key}/?amount=${item.amount}`;
     assert.ok(urls.includes(url), `${url} در سایت‌مپ`);
     const html = fs.readFileSync(path.join(root,'convert',key,`amount-${item.amount}.html`),'utf8');
+    assert.ok(html.includes(`<!--quote:${entry.from}:${entry.to}-->`), url);
+    assert.ok(html.includes(`href="/convert/${key}/"`), url);
     assert.ok(html.includes(`<h1 id="page-title">${item.text}</h1>`), `${url}: H1`);
     assert.ok(html.includes(`<title>${item.text} | مبدل قیمت</title>`), `${url}: عنوان بدون علامت سؤال`);
     assert.ok(html.includes(`<meta name="description" content="${item.text}؛ معادل`), `${url}: توضیحات بدون علامت سؤال`);
@@ -65,8 +67,8 @@ for (const url of urls) {
   assert.match(fs.readFileSync(path.join(root,'convert','index.html'),'utf8'), /id="frequent-conversions"[^>]*hidden><\/section>/, 'صفحهٔ اصلی مبدل (پاسخ جفت‌های ساخته‌نشده) فقط جای خالی دارد');
   if (fs.existsSync(path.join(root,'.htaccess'))) {
     const ht = fs.readFileSync(path.join(root,'.htaccess'),'utf8');
-    assert.ok(ht.includes('RewriteCond %{QUERY_STRING} ^amount=0\\.5$\n  RewriteRule ^convert/gold18-to-irt/?$ convert/gold18-to-irt/amount-0.5.html [L]'), '.htaccess قاعدهٔ مقدار اعشاری');
-    assert.ok(ht.indexOf('amount-1000.html') < ht.indexOf('RewriteCond %{REQUEST_FILENAME} -f'), 'قاعده‌ها پیش از پوشهٔ واقعی');
+    assert.ok(ht.includes('RewriteCond %{QUERY_STRING} ^amount=0\\.5$\n  RewriteRule ^convert/gold18-to-irt/?$ api/amount.php [L]'), '.htaccess قاعدهٔ مقدار اعشاری');
+    assert.ok(ht.includes('api/amount.php') && ht.indexOf('api/amount.php') < ht.indexOf('RewriteCond %{REQUEST_FILENAME} -f'), 'قاعده‌ها پیش از پوشهٔ واقعی');
   }
 }
 for (const slug of ['cake','hype','safe']) {

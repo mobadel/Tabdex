@@ -468,6 +468,16 @@ function popularIcon(slug) {
   return `/assets/flags/${({ usd: "us", aed: "ae", afn: "af", eur: "eu", gbp: "gb", try: "tr", iqd: "iq" })[slug] || slug}.svg`;
 }
 function enrichPage(html, path) {
+  const currency = path.match(/^\/price\/currency\/([a-z0-9]+)\/$/);
+  if (currency) {
+    const key = currency[1] + "-to-irt";
+    const entry = FREQUENT.pairs[key];
+    if (entry) {
+      const links = entry.items.slice(0, 5).map(item =>
+        `<li><a href="${frequentPath(key, item)}">${esc(item.text)}</a></li>`).join("");
+      return html.replace("<!--seo-slot-->", `<section class="frequent-conversions"><h2><a href="/convert/${key}/">تبدیل ${esc(ASSETS[entry.from].name)} به تومان</a></h2><ul class="frequent-grid">${links}</ul></section>`);
+    }
+  }
   // صفحهٔ دارایی و صفحهٔ جفت مبدل کادر راهنمای جدا ندارند: «این نرخ متعلق
   // به چه بازاری است؟» و «روش محاسبه …» همان محتوای بخش متن صفحه را تکرار
   // می‌کردند. هاب و صفحهٔ دسته‌ها هم فهرست پیوند ندارند؛ جدول و کارت‌های
@@ -666,12 +676,13 @@ for (const [key, entry] of Object.entries(FREQUENT.pairs)) {
       if (!pattern.test(html)) throw new Error(`الگوی «${pattern}» در صفحهٔ مقدار پیدا نشد.`);
       html = html.replace(pattern, replacement);
     }
-    html = html.replace("<!--frequent-slot-->", frequentSection(entry.from, entry.to, path));
+    html = html.replace("</h1>", `</h1><!--quote:${entry.from}:${entry.to}-->`)
+      .replace("<!--frequent-slot-->", `<p><a href="${meta.path}">تبدیل ${esc(from.name)} به ${esc(to.name)} با مبلغ دلخواه</a></p>` + frequentSection(entry.from, entry.to, path));
     html = replaceJsonLd(html, pairNodes(meta, path, item.text, description));
     const file = `amount-${item.amount}.html`;
     await writeFile(resolve(SITE, "convert", key, file), html, "utf8");
     urls.push(`  <url>\n    <loc>${url}</loc>\n    <lastmod>${today}</lastmod>\n    <priority>0.7</priority>\n  </url>`);
-    amountRules.push(`  RewriteCond %{QUERY_STRING} ^amount=${String(item.amount).replace(".", "\\.")}$\n  RewriteRule ^convert/${key}/?$ convert/${key}/${file} [L]`);
+    amountRules.push(`  RewriteCond %{QUERY_STRING} ^amount=${String(item.amount).replace(".", "\\.")}$\n  RewriteRule ^convert/${key}/?$ api/amount.php [L]`);
   }
 }
 /* قاعده‌ها پیش از «فایل یا پوشهٔ واقعی» می‌نشینند، چون /convert/usd-to-irt/
