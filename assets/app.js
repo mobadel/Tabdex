@@ -505,7 +505,7 @@
     var fromCurrency = currencies[state.from];
     var toCurrency = currencies[state.to];
     if (!fromCurrency || !toCurrency) return;
-    var heading = "تبدیل " + fromCurrency.name + " به " + toCurrency.name;
+    var heading = state.from === "gold21" && state.to === "irt" ? "ماشین حساب طلای ۲۱ عیار" : "تبدیل " + fromCurrency.name + " به " + toCurrency.name;
     if (elements.sourcePriceLink) {
       var hasPricePage = fromCurrency.id !== "irt";
       if (hasPricePage) {
@@ -564,6 +564,10 @@
 
     var description = isHub ? HUB_DESCRIPTION : isConvertHome ? CONVERT_DESCRIPTION_BASE + " امروز " + date + "." :
       heading + " با قیمت لحظه ای امروز " + date + ". مبدل نرخ " + fromCurrency.name + " به " + toCurrency.name + ".";
+    if (!isHub && !isConvertHome && state.from === "gold21" && state.to === "irt") {
+      document.title = "ماشین حساب طلای ۲۱ عیار | تبدیل گرم به تومان";
+      description = "تبدیل وزن طلای ۲۱ عیار از گرم به تومان و محاسبه ارزش طلای خام بدون اجرت.";
+    }
     setMeta("name", "description", description);
     setMeta("property", "og:title", document.title);
     setMeta("property", "og:description", description);

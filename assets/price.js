@@ -6,7 +6,7 @@
     crypto: { name: "ارزهای دیجیتال", singular: "ارز دیجیتال", description: "قیمت لحظه ای ارزهای دیجیتال در بازار تتری و تومانی ایران", icon: "/assets/crypto-icons/btc.svg" },
     gold: { name: "طلا", singular: "طلا", description: "قیمت طلای ۱۴ تا ۲۴ عیار، طلای آب‌شده و انس جهانی", icon: "/assets/gold-18k.svg" },
     coin: { name: "سکه", singular: "سکه", description: "قیمت لحظه ای انواع سکه در بازار ایران", icon: "/assets/coin-emami.webp?v=20260825-2" },
-    parsian: { name: "سکه پارسیان", singular: "سکه پارسیان", description: "قیمت لحظه ای سکه پارسیان با عیار ۷۵۰ از ۱۰۰ سوت تا ۲.۱ گرم", icon: "/assets/coin-parsian.webp?v=20261026-1" },
+    parsian: { name: "سکه پارسیان", singular: "سکه پارسیان", description: "قیمت لحظه ای سکه پارسیان با عیار ۷۵۰ از ۵۰ سوت تا ۲٫۱ گرم", icon: "/assets/coin-parsian.webp?v=20261026-1" },
     commodity: { name: "فلزات", singular: "فلز", description: "قیمت لحظه ای نقره ۹۹۹ و مس کاتد بورس کالا", icon: "/assets/silver.svg" },
     energy: { name: "انرژی", singular: "حامل انرژی", description: "قیمت لحظه ای نفت برنت و بنزین در بازارهای جهانی", icon: "/assets/crude-oil.svg" },
     fiat: { name: "ارز", singular: "ارز", description: "قیمت لحظه ای دلار، یورو و دیگر ارزهای رایج به تومان", icon: "/assets/flags/us.svg" }
@@ -402,7 +402,7 @@
   function assetSlugFromPath() { var parts = location.pathname.split("/").filter(Boolean); return parts[2] || ""; }
   function renderCategory() {
     var group = categoryFromPath(); var category = CATEGORIES[group]; if (!category) return renderNotFound("دسته‌بندی پیدا نشد");
-    var path = categoryUrl(group); var title = "قیمت لحظه ای " + category.name + " امروز " + todayLabel(); var description = category.description + " امروز " + todayLabel() + ". مشاهده قیمت و تغییرات ۲۴ ساعته."; setDocumentMeta(title, description, path);
+    var path = categoryUrl(group); var title = group === "parsian" ? "قیمت سکه پارسیان امروز | جدول ۵۰ سوت تا ۲٫۱ گرم" : "قیمت لحظه ای " + category.name + " امروز " + todayLabel(); var description = category.description + " امروز " + todayLabel() + ". مشاهده قیمت و تغییرات ۲۴ ساعته."; setDocumentMeta(title, description, path);
     text(document.getElementById("category-crumb"), category.name); text(document.getElementById("category-eyebrow"), "بازار " + category.name); text(document.getElementById("category-title"), "قیمت لحظه ای " + category.name); text(document.getElementById("category-description"), category.description + ". نرخ هر دارایی با واحد اصلی بازار آن نمایش داده می‌شود.");
     var heroIcon = document.getElementById("category-hero-icon"); if (heroIcon) { heroIcon.classList.toggle("is-full-bleed", group === "gold" || group === "commodity" || group === "energy"); heroIcon.replaceChildren(); var img = document.createElement("img"); img.src = category.icon; img.alt = ""; heroIcon.appendChild(img); }
     var list = availableAssets(group); var input = document.getElementById("market-search");
@@ -477,9 +477,11 @@
     }
     if (!asset || !Number.isFinite(asset.price)) return renderUnavailable();
     setMeta("name", "robots", "index, follow, max-image-preview:large");
-    var path = assetUrl(asset); var title = "قیمت لحظه ای " + asset.name + " امروز " + todayLabel(); var description = descriptionFor(asset); setDocumentMeta(title, description, path);
+    var path = assetUrl(asset); var title = "قیمت لحظه ای " + asset.name + " امروز " + todayLabel(); var description = descriptionFor(asset);
+    if (asset.id === "gold21") { title = "قیمت طلای ۲۱ عیار امروز | نرخ هر گرم، نمودار و تغییرات"; description = "نرخ محاسباتی هر گرم طلای ۲۱ عیار به تومان، مقایسه با طلای ۱۸ و ۲۴ عیار و نمودار تغییرات قیمت."; }
+    setDocumentMeta(title, description, path);
     var categoryLink = document.getElementById("asset-category-link"); if (categoryLink) { categoryLink.href = categoryUrl(group); categoryLink.textContent = category.name; }
-    text(document.getElementById("asset-crumb"), asset.name); text(document.getElementById("asset-title"), "قیمت " + asset.name); var english = document.getElementById("asset-english"); if (english) { var subtitle = assetSubtitle(asset); english.hidden = !subtitle; text(english, subtitle); }
+    text(document.getElementById("asset-crumb"), asset.name); text(document.getElementById("asset-title"), asset.id === "gold21" ? "قیمت هر گرم طلای ۲۱ عیار امروز" : "قیمت " + asset.name); var english = document.getElementById("asset-english"); if (english) { var subtitle = assetSubtitle(asset); english.hidden = !subtitle; text(english, subtitle); }
     var icon = document.getElementById("asset-main-icon"); if (icon) { icon.classList.toggle("is-full-bleed", asset.group === "gold" || asset.group === "commodity" || asset.group === "energy"); icon.replaceChildren(); icon.appendChild(createIcon(asset, "asset-main-icon-inner")); }
     text(document.getElementById("asset-price"), formatPrice(asset.price, asset)); text(document.getElementById("asset-unit"), priceLabel(asset)); var secondary = document.getElementById("asset-secondary"); if (secondary) { var hasToman = Number.isFinite(asset.tomanPrice) && asset.group !== "energy"; secondary.hidden = !hasToman; text(document.getElementById("asset-secondary-price"), hasToman ? formatPrice(asset.tomanPrice) : "—"); var secondaryChange = document.getElementById("asset-secondary-change"); if (secondaryChange) { secondaryChange.className = "price-change secondary-change " + (hasToman ? changeClass(asset.tomanChange) : "neutral"); text(secondaryChange.querySelector("strong"), hasToman ? formatChange(asset.tomanChange) : "—"); } } var changeBox = document.getElementById("asset-change"); if (changeBox) { changeBox.className = "price-change " + changeClass(asset.change); var strong = changeBox.querySelector("strong"); text(strong, formatChange(asset.change)); }
     var freshness = document.getElementById("asset-freshness"); if (freshness) { var dot = document.createElement("i"); dot.setAttribute("aria-hidden", "true"); if (marketClosed(asset)) freshness.replaceChildren(dot, document.createTextNode(" آخرین نرخ بازار "), closedHint()); else freshness.replaceChildren(dot, document.createTextNode(" آخرین به‌روزرسانی " + formatTime(asset.updatedAt || latestUpdate))); }
@@ -491,7 +493,7 @@
     text(document.getElementById("asset-about-text"), aboutText);
     text(document.getElementById("asset-usage-text"), "با مقایسه قیمت لحظه ای و درصد تغییر ۲۴ ساعته می‌توانید جهت حرکت کوتاه‌مدت قیمت " + asset.name + " را بهتر ببینید. این داده صرفاً برای محاسبه و اطلاع‌رسانی است و پیشنهاد خرید یا فروش محسوب نمی‌شود.");
     // دکمهٔ بالای صفحه به مبدل همین دارایی به تومان می‌رود: «مبدل قیمت دلار».
-    var heroConvert = document.getElementById("asset-hero-convert"); if (heroConvert) heroConvert.hidden = !hasConverter(asset); if (heroConvert && hasConverter(asset)) { heroConvert.setAttribute("href", "/convert/" + slugOf(asset.id) + "-to-irt/"); var heroArrow = document.createElement("span"); heroArrow.className = "icon-chevron"; heroArrow.setAttribute("aria-hidden", "true"); heroConvert.replaceChildren(document.createTextNode("مبدل قیمت " + asset.name + " "), heroArrow); }
+    var heroConvert = document.getElementById("asset-hero-convert"); if (heroConvert) heroConvert.hidden = !hasConverter(asset); if (heroConvert && hasConverter(asset)) { heroConvert.setAttribute("href", "/convert/" + slugOf(asset.id) + "-to-irt/"); var heroArrow = document.createElement("span"); heroArrow.className = "icon-chevron"; heroArrow.setAttribute("aria-hidden", "true"); heroConvert.replaceChildren(document.createTextNode(asset.id === "gold21" ? "ماشین حساب طلای ۲۱ عیار " : "مبدل قیمت " + asset.name + " "), heroArrow); }
     renderQuickConvert(asset);
     renderRelated(asset);
     renderAbsoluteChange(asset);
