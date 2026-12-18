@@ -20,6 +20,11 @@ if ($key === null || $base === null) {
 }
 
 header('Content-Type: text/html; charset=UTF-8');
+if (preg_match('~^price/(gold|parsian-coin)(/|$)~', $key)) {
+    require_once __DIR__ . '/lib/price.php';
+    $cache = json_decode((string)@file_get_contents(dirname(__DIR__) . '/api/cache/rates.json'), true);
+    $base = price_initial($base, is_array($cache) ? $cache : [], time());
+}
 
 $token = is_string($_GET['cms_preview'] ?? null) ? $_GET['cms_preview'] : '';
 if (isset($_GET['cms_preview'])) {

@@ -43,6 +43,10 @@ DirectoryIndex index.html
   RewriteCond %{DOCUMENT_ROOT}/cms-data/published/$1.php -f
   RewriteRule ^(price(?:/[a-z0-9-]+){0,2}|convert(?:/(?:[a-z0-9]+-to-[a-z0-9]+|rahn-ejare))?)/?$ panel/render.php [L]
 
+  # Render only built market pages. Keep CMS and preview rules first.
+  RewriteCond %{DOCUMENT_ROOT}/$1/index.html -f
+  RewriteRule ^(price/(?:gold|parsian-coin)(?:/[a-z0-9-]+)?)/?$ panel/render.php [L]
+
   # اگر فایل یا پوشهٔ واقعی وجود دارد، دست نزن. صفحه‌های ایستایی که
   # هنگام دیپلوی ساخته می‌شوند از همین راه سرو می‌شوند و بازنویسی
   # سراغشان نمی‌رود.
