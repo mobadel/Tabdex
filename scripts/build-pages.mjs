@@ -468,6 +468,11 @@ function popularIcon(slug) {
   return `/assets/flags/${({ usd: "us", aed: "ae", afn: "af", eur: "eu", gbp: "gb", try: "tr", iqd: "iq" })[slug] || slug}.svg`;
 }
 function enrichPage(html, path) {
+  const market = path.match(/^\/price\/(gold|parsian-coin)\/([^/]+)\/$/);
+  if (market) {
+    const id = market[1] === "gold" ? market[2] : PARSIAN.find(p => p.slug === market[2])?.id;
+    if (/^(gold|parsian)\d+$/.test(id)) html = html.replace("</h1>", `</h1><!--price:${id}-->`);
+  }
   const currency = path.match(/^\/price\/currency\/([a-z0-9]+)\/$/);
   if (currency) {
     const key = currency[1] + "-to-irt";
