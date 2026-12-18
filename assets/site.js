@@ -11,8 +11,8 @@
     if (/^\/convert\/rahn-ejare(\/|$)/.test(path)) return "/convert/rahn-ejare/";
     if (/^\/convert(\/|$)/.test(path)) return "/convert/";
     if (/^\/mag(\/|$)/.test(path)) return "/mag/";
-    var match = path.match(/^\/price\/([a-z]+)(\/|$)/);
-    if (match && ["currency", "gold", "coin", "crypto"].indexOf(match[1]) >= 0) return "/price/" + match[1] + "/";
+    var match = path.match(/^\/price\/([a-z-]+)(\/|$)/);
+    if (match && ["currency", "gold", "coin", "crypto", "parsian-coin"].indexOf(match[1]) >= 0) return "/price/" + match[1] + "/";
     if (/^\/price(\/|$)/.test(path)) return "/price/";
     return "";
   }
@@ -132,3 +132,22 @@
     });
   }
 }());
+
+(function () {
+  if (typeof document === "undefined" || !document.querySelectorAll) return;
+  var menus = Array.from(document.querySelectorAll(".market-menu"));
+  if (!menus.length) return;
+  function closeOthers(target) {
+    menus.forEach(function (menu) { if (!menu.contains(target)) menu.open = false; });
+  }
+  document.addEventListener("click", function (event) { closeOthers(event.target); });
+  document.addEventListener("focusin", function (event) { closeOthers(event.target); });
+  document.addEventListener("keydown", function (event) {
+    var open = menus.find(function (menu) { return menu.open; });
+    if (open && event.key === "Escape") {
+      open.open = false;
+      open.querySelector("summary").focus();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+})();

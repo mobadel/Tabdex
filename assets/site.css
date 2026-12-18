@@ -798,3 +798,28 @@ span.num { display: inline; }
   .frequent-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }
 .frequent-conversions[hidden] { display: none; }
+
+.site-header {position:relative;z-index:30}
+.market-menu {position:relative}
+.market-menu summary {display:flex;align-items:center;justify-content:space-between;gap:7px;cursor:pointer;list-style:none;padding:9px 10px;border-radius:10px;font-size:14px;white-space:nowrap;color:#3f514a}
+.market-menu summary::-webkit-details-marker {display:none}
+.market-menu summary::after {content:"";width:6px;height:6px;border:solid currentColor;border-width:0 0 1.6px 1.6px;transform:rotate(-45deg);margin-top:-3px}
+.market-menu[open] summary::after {transform:rotate(135deg);margin-top:3px}
+.market-menu summary:is(:hover,:focus-visible),.market-menu[open] summary,.market-menu:has([aria-current]) summary {color:var(--green-dark);background:var(--green-soft)}
+.market-menu > div {position:absolute;inset-inline-start:0;top:calc(100% + 7px);min-width:215px;padding:7px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 30px #102e231a}
+.site-nav .market-menu a {display:flex;align-items:center;justify-content:space-between;padding:10px 13px}
+.site-nav .market-menu .market-all {margin-top:5px;border-top:1px solid var(--border);color:var(--green-dark);font-weight:700}
+.market-prices {padding:16px;margin-block:16px}
+.market-prices ul {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;list-style:none;padding:0}
+.market-prices a {display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:10px;border-radius:10px;background:var(--surface-muted);color:var(--green-dark);text-decoration:none}
+.market-prices a:hover {background:var(--green-soft)}
+@media(min-width:901px) and (max-width:1160px){
+  .site-header .site-date {display:none}
+  .site-header .header-inner {gap:8px}
+  .site-nav > a,.market-menu summary {padding-inline:6px;font-size:13px}
+}
+@media(max-width:900px){
+  .site-header .site-nav {max-height:calc(100dvh - 65px);overflow-y:auto;overscroll-behavior:contain}
+  .market-menu summary {padding:0 14px;min-height:46px;font-size:15.5px}
+  .market-menu > div {position:static;margin:4px 10px;box-shadow:none;padding:3px}
+}
