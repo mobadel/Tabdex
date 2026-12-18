@@ -7,5 +7,9 @@ DirectoryIndex index.php
 </FilesMatch>
 
 <IfModule mod_headers.c>
-  Header set X-Robots-Tag "noindex, nofollow"
+  # Public URLs rewritten to render.php must retain their own robots policy.
+  # The renderer explicitly marks previews and failed requests.
+  <FilesMatch "^(?!render\.php$).+">
+    Header set X-Robots-Tag "noindex, nofollow"
+  </FilesMatch>
 </IfModule>

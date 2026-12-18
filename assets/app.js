@@ -526,6 +526,9 @@
     paintCurrency(elements.currencyFrom, fromCurrency);
     paintCurrency(elements.currencyTo, toCurrency);
     var result = convertEditedAmount();
+    var initialQuote = document.getElementById("initial-quote");
+    if (initialQuote && (result !== null || !onAmountPage() || state.edited !== "from" ||
+        state.amount !== Number(document.body.getAttribute("data-amount-page")))) initialQuote.hidden = true;
     if (state.edited === "from") setInput(elements.amountTo, result === null ? "" : formatCurrencyNumber(result, toCurrency));
     else setInput(elements.amountFrom, result === null ? "" : formatCurrencyNumber(result, fromCurrency));
   }

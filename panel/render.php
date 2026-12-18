@@ -14,19 +14,20 @@ ini_set('display_errors', '0');
 $key = cms_key_from_path((string) ($_SERVER['REQUEST_URI'] ?? ''));
 $base = $key === null ? null : cms_base_html($key);
 if ($key === null || $base === null) {
+    header('X-Robots-Tag: noindex, nofollow');
     http_response_code(404);
     exit;
 }
 
 header('Content-Type: text/html; charset=UTF-8');
 
-$token = isset($_GET['cms_preview']) ? (string) $_GET['cms_preview'] : '';
-if ($token !== '') {
+$token = is_string($_GET['cms_preview'] ?? null) ? $_GET['cms_preview'] : '';
+if (isset($_GET['cms_preview'])) {
     /* لینک پیش‌نمایش نباید ایندکس یا کش شود و پیش‌نویس را هم فقط تا زمان
        اعتبار امضایش نشان می‌دهد. */
     header('X-Robots-Tag: noindex, nofollow');
     header('Cache-Control: no-store');
-    if (cms_preview_valid($key, $token)) {
+    if ($token !== '' && cms_preview_valid($key, $token)) {
         $record = cms_read(cms_page_store_name($key));
         $draft = (string) ($record['draft_html'] ?? '');
         if ($draft !== '') {
@@ -38,6 +39,6 @@ if ($token !== '') {
     }
 }
 
-header('Cache-Control: no-cache');
+if (!isset($_GET['cms_preview'])) header('Cache-Control: no-cache');
 $content = cms_read_published($key);
 echo $content === null ? $base : cms_inject($base, $content, $key);
