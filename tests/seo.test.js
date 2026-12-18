@@ -121,3 +121,15 @@ for (const slug of ['gold','parsian-coin']) {
     assert.ok(main.includes('href="'+new URL(url).pathname+'"'),url);
   }
 }
+
+const robots=fs.readFileSync('robots.txt','utf8');
+assert.ok(robots.includes('Sitemap: https://tabdex.ir/sitemap.xml'));
+assert.doesNotMatch(robots,/^Disallow:\s*\/price/im);
+for (const url of urls.filter(u=>u.includes('/price/'))) {
+  const page=fs.readFileSync(path.join(root,new URL(url).pathname,'index.html'),'utf8');
+  assert.doesNotMatch(page,/<meta[^>]+(?:robots|googlebot)[^>]*(?:noindex|nofollow)/i,url);
+  assert.equal((page.match(/rel="canonical"/g)||[]).length,1,url);
+}
+for (const path of ['gold/gold21','parsian-coin/50-sot','parsian-coin/100-sot','parsian-coin/1-1-gram']) {
+  assert.ok(urls.includes('https://tabdex.ir/price/'+path+'/'));
+}
