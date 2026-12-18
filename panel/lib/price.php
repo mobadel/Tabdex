@@ -22,6 +22,13 @@ function price_row(array $cache, string $id, int $now): ?array
 
 function price_initial(string $html, array $cache, int $now): string
 {
+    $html = preg_replace_callback('/<!--rate:(gold[0-9]+|parsian[0-9]+|melted)-->/', static function ($match) use ($cache, $now) {
+        $id = $match[1] === 'melted' ? 'goldmelted' : $match[1];
+        $r = price_row($cache, $id, $now);
+        if (!$r) return '';
+        $time = (new DateTimeImmutable('@' . $r['at']))->setTimezone(new DateTimeZone('Asia/Tehran'));
+        return price_digits($r['value']) . ' تومان · ' . $time->format('H:i');
+    }, $html);
     if (!preg_match('/<!--price:(gold[0-9]+|parsian[0-9]+)-->/', $html, $m)) return $html;
     $quote = price_row($cache, $m[1], $now);
     if (!$quote) return $html;

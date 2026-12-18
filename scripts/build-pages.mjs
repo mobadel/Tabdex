@@ -468,6 +468,19 @@ function popularIcon(slug) {
   return `/assets/flags/${({ usd: "us", aed: "ae", afn: "af", eur: "eu", gbp: "gb", try: "tr", iqd: "iq" })[slug] || slug}.svg`;
 }
 function enrichPage(html, path) {
+  const section = path.match(/^\/price\/(gold|parsian-coin)\/(?:([^/]+)\/)?$/);
+  if (section) {
+    const [,group,current] = section;
+    const slugs = PRICE_GROUPS[group];
+    const index = slugs.indexOf(current);
+    const items = slugs.filter(slug => !current || (slug !== current && Math.abs(slugs.indexOf(slug)-index)<=3));
+    const links = items.map(slug => {
+      const id = group === "gold" ? slug : PARSIAN.find(p => p.slug === slug).id;
+      return `<li><a href="/price/${group}/${slug}/">${esc(priceName(group,slug,id))}<small><!--rate:${id}--></small></a></li>`;
+    }).join("");
+    const related = `<section class="card market-prices"><h2>${group === "gold" ? "مقایسه قیمت طلا" : "مقایسه وزن‌های سکه پارسیان"}</h2><ul>${links}</ul></section>`;
+    html = current ? html.replace("<!--seo-slot-->", related) : html.replace('<section class="market-list-section"', related + '<section class="market-list-section"');
+  }
   const market = path.match(/^\/price\/(gold|parsian-coin)\/([^/]+)\/$/);
   if (market) {
     const id = market[1] === "gold" ? market[2] : PARSIAN.find(p => p.slug === market[2])?.id;
@@ -865,3 +878,32 @@ await writeFile(resolve(SITE,"sitemap.xml"),completeSitemap);
 await writeFile(resolve(ROOT,"sitemap.xml"),completeSitemap);
 
 console.log(`${pagePairs.length} converter pages, ${pricePages} price pages; ${urls.length} canonical URLs with initial HTML.`);
+
+// Render links at build time so discovery and native disclosures work without JS.
+const markets = [
+  ["currency","ارز",["usd","eur","aed","try","iqd"]],
+  ["gold","طلا",["gold18","gold21","gold24","melted","ounce"]],
+  ["coin","سکه",["emami","baharazadi","nim","rob","gerami"]],
+  ["parsian-coin","پارسیان",["50-sot","100-sot","200-sot","500-sot","1-gram"]],
+  ["crypto","ارز دیجیتال",["btc","usdt","eth","sol","xrp"]]
+];
+const disclosures = markets.map(([group,label,slugs]) => {
+  const links = slugs.map(slug => {
+    const asset = priceAssets.find(a => a.group === group && a.slug === slug);
+    if (!asset) throw new Error("Missing nav asset " + slug);
+    return `<a href="/price/${group}/${slug}/">${esc(priceName(group, slug, asset.id))}</a>`;
+  }).join("");
+  return `<details class="market-menu" name="markets"><summary>${label}</summary><div>${links}<a class="market-all" href="/price/${group}/">نمایش همه<span class="market-arrow" aria-hidden="true">←</span></a></div></details>`;
+}).join("");
+const {readdir} = await import("node:fs/promises");
+for (const file of await readdir(SITE,{recursive:true})) {
+  if (!file.endsWith(".html") || /^(panel|api|data|assets)[\\/]/.test(file)) continue;
+  const target = resolve(SITE,file);
+  const original = await readFile(target,"utf8");
+  const rendered = original.replace(/(<nav class="site-nav"[^>]*>)([\s\S]*?)(<\/nav>)/, (_,start,body,end) => {
+    if (body.includes('class="market-menu"')) return start + body + end;
+    const rest = body.replace(/<a [^>]*href="\/price\/(?:currency|gold|coin|crypto|parsian-coin)\/"[^>]*>[^<]*<\/a>/g,"");
+    return start + rest.replace(/(<a [^>]*href="\/price\/"[^>]*>[^<]*<\/a>)/,"$1"+disclosures) + end;
+  }).replace(/\/assets\/site\.(css|js)\?v=[\w-]+/g,"/assets/site.$1?v=20261218-markets");
+  if (rendered !== original) await writeFile(target,rendered);
+}

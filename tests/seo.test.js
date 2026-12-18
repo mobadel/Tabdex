@@ -107,3 +107,17 @@ for (const name of ['paintConversion','paintPairContent','paintRate']) {
  assert.equal(elements.pageTitle.textContent,'تبدیل پنکیک سواپ به تومان');
  assert.equal(elements.pairContentTitle.textContent,'پنکیک سواپ');
 }
+
+for (const slug of ['gold','parsian-coin']) {
+  const page = fs.readFileSync(path.join(root,'price',slug,'index.html'),'utf8');
+  assert.equal((page.match(/<details class="market-menu"/g)||[]).length,5);
+  for (const [,menu] of page.matchAll(/<details class="market-menu"[^>]*>(.*?)<\/details>/g)) {
+    assert.equal((menu.match(/<a href=/g)||[]).length,5);
+    assert.ok(menu.includes('نمایش همه'));
+    for (const [,href] of menu.matchAll(/href="([^"]+)"/g)) assert.ok(urls.includes('https://tabdex.ir'+href),href);
+  }
+  const main=page.split('<main')[1].split('</main>')[0];
+  for (const url of urls.filter(url=>url.includes('/price/'+slug+'/') && !url.endsWith('/'+slug+'/'))) {
+    assert.ok(main.includes('href="'+new URL(url).pathname+'"'),url);
+  }
+}
