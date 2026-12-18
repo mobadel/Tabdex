@@ -136,6 +136,7 @@ for (const path of ['gold/gold21','parsian-coin/50-sot','parsian-coin/100-sot','
 
 const goldSpot=fs.readFileSync(path.join(root,'price/gold/gold21/index.html'),'utf8');
 const goldCalc=fs.readFileSync(path.join(root,'convert/gold21-to-irt/index.html'),'utf8');
+assert.ok(goldSpot.includes('<!--price:gold21-->'));
 assert.match(goldSpot, /<title>قیمت طلای ۲۱ عیار امروز/);
 assert.match(goldCalc, /<title>ماشین حساب طلای ۲۱ عیار/);
 assert.match(goldCalc, /href="\/price\/gold\/gold21\/"/);

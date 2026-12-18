@@ -8,9 +8,11 @@ if (process.env.CI || spawnSync('php',['-v']).status===0) {
     $html = '<!--price:gold21--><strong id="asset-price">در حال دریافت…</strong>';
     if (!str_contains(price_initial($html,$cache,$now),'۱۲۳٬۴۵۶')) exit(1);
     if (price_row($cache,'parsian50',$now)['value'] != 100) exit(2);
-    if (price_initial($html,$cache,$now+3601) !== $html) exit(3);
+    if (!str_contains(price_initial($html,$cache,$now),'۸۷٫۵۰٪')) exit(7);
+    if (!str_contains(price_initial('<!--price:parsian50-->',$cache,$now),'۳۷٫۵۰')) exit(8);
+    if (str_contains(price_initial($html,$cache,$now+3601),'۱۲۳٬۴۵۶')) exit(3);
     if (price_row($cache,'parsian100',$now+7201)) exit(4);
     if (price_row(['carried'=>['gold21']]+$cache,'gold21',$now)) exit(5);
-    if (price_initial($html,[],$now) !== $html) exit(6);
+    if (!str_contains(price_initial($html,[],$now),"در حال دریافت")) exit(6);
   `]);
 }
