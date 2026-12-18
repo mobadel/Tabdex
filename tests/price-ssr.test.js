@@ -7,6 +7,9 @@ if (process.env.CI || spawnSync('php',['-v']).status===0) {
     $cache = ['fetched_unix'=>$now,'assets'=>['gold21'=>['toman'=>123456], 'parsian100'=>['toman'=>200,'updated'=>gmdate('c',$now)]]];
     $html = '<!--price:gold21--><strong id="asset-price">در حال دریافت…</strong>';
     if (!str_contains(price_initial($html,$cache,$now),'۱۲۳٬۴۵۶')) exit(1);
+    $cache['assets']['goldounce'] = ['toman'=>100000, 'usd'=>42.5];
+    $ounce = price_initial('<!--rate:ounce--><!--price:goldounce--><strong id="asset-price">در حال دریافت…</strong><small id="asset-unit">تومان</small>', $cache, $now);
+    if (!str_contains($ounce,'۴۲٫۵۰ دلار') || !str_contains($ounce,'id="asset-unit">دلار') || substr_count($ounce,'۴۲٫۵۰') !== 2) exit(11);
     $rows = price_initial("<!--rate:parsian50--><!--rate:gold21-->",$cache,$now);
     if (!str_contains($rows,"۱۰۰ تومان") || !str_contains($rows,"۱۲۳٬۴۵۶ تومان")) exit(9);
     if (price_initial("<!--rate:gold21-->",$cache,$now+4000) !== "") exit(10);

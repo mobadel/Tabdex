@@ -15,27 +15,29 @@ function price_row(array $cache, string $id, int $now): ?array
     if (!is_array($row) || !empty($cache['stale']) || in_array($key, (array)($cache['carried'] ?? []), true)) return null;
     $parsian = str_starts_with($key, 'parsian');
     $at = $parsian ? strtotime((string)($row['updated'] ?? '')) : (int)($cache['fetched_unix'] ?? 0);
-    $value = (float)($row['toman'] ?? 0);
+    $value = (float)($row[$id === 'goldounce' ? 'usd' : 'toman'] ?? 0);
     if (!$at || $at > $now || $now - $at > ($parsian ? 7200 : 3600) || !is_finite($value) || $value <= 0) return null;
     return ['at' => $at, 'value' => $value / ($id === 'parsian50' ? 2 : 1), 'change' => $row['change'] ?? null];
 }
 
 function price_initial(string $html, array $cache, int $now): string
 {
-    $html = preg_replace_callback('/<!--rate:(gold[0-9]+|parsian[0-9]+|melted)-->/', static function ($match) use ($cache, $now) {
-        $id = $match[1] === 'melted' ? 'goldmelted' : $match[1];
+    $html = preg_replace_callback('/<!--rate:(gold[0-9]+|parsian[0-9]+|melted|ounce)-->/', static function ($match) use ($cache, $now) {
+        $id = in_array($match[1], ['melted', 'ounce'], true) ? 'gold' . $match[1] : $match[1];
         $r = price_row($cache, $id, $now);
         if (!$r) return '';
         $time = (new DateTimeImmutable('@' . $r['at']))->setTimezone(new DateTimeZone('Asia/Tehran'));
-        return price_digits($r['value']) . ' تومان · ' . $time->format('H:i');
+        return ($id === 'goldounce' ? price_digits($r['value'], 2) . ' دلار' : price_digits($r['value']) . ' تومان') . ' · ' . $time->format('H:i');
     }, $html);
-    if (!preg_match('/<!--price:(gold[0-9]+|parsian[0-9]+)-->/', $html, $m)) return $html;
+    if (!preg_match('/<!--price:(gold[0-9]+|parsian[0-9]+|goldounce|goldmelted)-->/', $html, $m)) return $html;
     $quote = price_row($cache, $m[1], $now);
     $html = str_replace($m[0], price_context($m[1], $quote, $cache, $now), $html);
     if (!$quote) return $html;
+    $ounce = $m[1] === 'goldounce';
+    if ($ounce) $html = str_replace('id="asset-unit">تومان', 'id="asset-unit">دلار', $html);
     $date = (new DateTimeImmutable('@' . $quote['at']))->setTimezone(new DateTimeZone('Asia/Tehran'));
     $html = str_replace('<strong id="asset-price">در حال دریافت…</strong>',
-        '<strong id="asset-price">' . price_digits($quote['value']) . '</strong>', $html);
+        '<strong id="asset-price">' . price_digits($quote['value'], $ounce ? 2 : 0) . '</strong>', $html);
     if (is_numeric($quote['change'])) {
         $html = str_replace('id="asset-change"><strong>—</strong>',
             'id="asset-change"><strong dir="ltr">' . price_digits((float)$quote['change'], 2) . '٪</strong>', $html);
@@ -46,6 +48,10 @@ function price_initial(string $html, array $cache, int $now): string
 
 function price_context(string $id, ?array $quote, array $cache, int $now): string
 {
+    if ($id === 'goldounce' || $id === 'goldmelted') {
+        $unit = $id === 'goldounce' ? 'دلار برای هر اونس تروا' : 'تومان برای هر مثقال طلای آب‌شده';
+        return '<p>واحد نرخ در TGJU برای این دارایی ' . $unit . ' است. <a href="/methodology/">روش دریافت نرخ</a></p>';
+    }
     $parsian = str_starts_with($id, 'parsian');
     $n = (int)preg_replace('/[^0-9]/', '', $id);
     $title = $parsian ? 'وزن و ارزش طلای سکه پارسیان ' . price_digits($n) . ' سوت'
