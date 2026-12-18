@@ -32,9 +32,18 @@ function initialQuote(array $rates, string $from, string $to, float $amount): st
     $value = $amount * $values[$from] / $values[$to];
     if (!is_finite($value) || $value < 1e-12) return '';
     $date = (new DateTimeImmutable('@' . $at))->setTimezone(new DateTimeZone('Asia/Tehran'));
-    $unit = static fn($id) => $id === 'irt' ? 'تومان' : strtoupper($id);
-    return '<p id="initial-quote">' . quoteNumber($amount) . ' ' . $unit($from)
-        . ' ≈ <strong>' . quoteNumber($value) . ' ' . $unit($to)
+    // Both the rate feed and the calculator count the yen in lots of 100.
+    $display = static function (float $number, string $id): string {
+        $units = [
+            'irt' => 'تومان', 'jpy' => 'ین ژاپن', 'gold18' => 'گرم طلای ۱۸ عیار',
+            'gold24' => 'گرم طلای ۲۴ عیار', 'goldmelted' => 'مثقال طلای آب‌شده',
+            'goldounce' => 'اونس طلا',
+        ];
+        return quoteNumber($id === 'jpy' ? $number * 100 : $number)
+            . ' ' . ($units[$id] ?? strtoupper($id));
+    };
+    return '<p id="initial-quote">' . $display($amount, $from)
+        . ' ≈ <strong>' . $display($value, $to)
         . '</strong> · زمان دریافت نرخ به وقت تهران <time dir="ltr" datetime="'
         . $date->format('c') . '">' . $date->format('Y-m-d H:i') . '</time></p>';
 }

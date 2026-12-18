@@ -28,6 +28,10 @@ try {
     assert.match(run(rates), /۲٬۵۰۰٬۰۰۰ تومان/);
     assert.match(run(rates,'irt','amd','1000'), /۴ AMD/);
     assert.match(run(rates,'usd','amd','0.5'), /۲۰۰ AMD/);
+    assert.match(run({...rates,assets:{jpy:{toman:60000}}},'jpy','irt','2'),
+      /۲۰۰ ین ژاپن ≈ <strong>۱۲۰٬۰۰۰ تومان/);
+    assert.match(run({...rates,assets:{gold18:{toman:5000000}}},'gold18','irt','0.5'),
+      /۰٫۵ گرم طلای ۱۸ عیار ≈ <strong>۲٬۵۰۰٬۰۰۰ تومان/);
     for(const cache of [null,{}, {...rates,stale:true},{...rates,carried:['amd']},{...rates,fetched_unix:now-3700},{...rates,assets:{amd:{toman:0}}}]) {
       const output=run(cache);
       assert.ok(output.startsWith('converter') && !output.includes('initial-quote'));
