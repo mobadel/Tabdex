@@ -276,7 +276,8 @@ const PAIR_CONTENT = {
    وگرنه «انس طلا» می‌شود «هر انس انس طلا». همین قاعده در unitPrefix
    فایل assets/app.js هم هست و تست هم‌خوانی‌شان را بررسی می‌کند. */
 function metaFor(from, to) {
-  const heading = `تبدیل ${from.name} به ${to.name}`;
+  const calculator = from.slug === "gold21" && to.slug === "irt";
+  const heading = calculator ? "ماشین حساب طلای ۲۱ عیار" : `تبدیل ${from.name} به ${to.name}`;
   const date = todayLabel();
   return {
     heading,
@@ -284,8 +285,8 @@ function metaFor(from, to) {
     toName: to.name,
     fromSlug: from.slug,
     toSlug: to.slug,
-    title: `${heading} | مبدل قیمت`,
-    description: `${heading} با نرخ مرجع بازار. مبدل نرخ ${from.name} به ${to.name}.`,
+    title: calculator ? "ماشین حساب طلای ۲۱ عیار | تبدیل گرم به تومان" : `${heading} | مبدل قیمت`,
+    description: calculator ? "تبدیل وزن طلای ۲۱ عیار از گرم به تومان و محاسبه ارزش طلای خام بدون اجرت." : `${heading} با نرخ مرجع بازار. مبدل نرخ ${from.name} به ${to.name}.`,
     path: `/convert/${from.slug}-to-${to.slug}/`
   };
 }
@@ -391,13 +392,13 @@ function priceAssetMeta(group, slug, name) {
   const category = PRICE_CATEGORIES[group];
   const date = todayLabel();
   return {
-    title: `قیمت لحظه ای ${name} امروز`,
-    description: `قیمت لحظه ای ${name} امروز، میزان تغییر قیمت و اطلاعات بازار ${name}.`,
+    title: slug === "gold21" ? "قیمت طلای ۲۱ عیار امروز | نرخ هر گرم، نمودار و تغییرات" : `قیمت لحظه ای ${name} امروز`,
+    description: slug === "gold21" ? "نرخ محاسباتی هر گرم طلای ۲۱ عیار به تومان، مقایسه با طلای ۱۸ و ۲۴ عیار و نمودار تغییرات قیمت." : `قیمت لحظه ای ${name} امروز، میزان تغییر قیمت و اطلاعات بازار ${name}.`,
     path: `/price/${group}/${slug}/`,
     slots: [
-      [/(<h1 id="asset-title">)[^<]*(<\/h1>)/, `$1قیمت ${name}$2`],
-      [/(<h2 id="btc-chart-title">)[^<]*(<\/h2>)/, `$1نمودار قیمت ${esc(name)}$2`],
-      [/(<svg id="btc-chart-svg"[^>]*\baria-label=")[^"]*(")/, `$1نمودار تاریخی قیمت ${esc(name)}$2`],
+      [/(<h1 id="asset-title">)[^<]*(<\/h1>)/, slug === "gold21" ? "$1قیمت هر گرم طلای ۲۱ عیار امروز$2" : `$1قیمت ${name}$2`],
+      [/(<h2 id="btc-chart-title">)[^<]*(<\/h2>)/, `$1نمودار قیمت ${esc(slug === "gold21" ? "هر گرم طلای ۲۱ عیار امروز" : name)}$2`],
+      [/(<svg id="btc-chart-svg"[^>]*\baria-label=")[^"]*(")/, `$1نمودار تاریخی قیمت ${esc(slug === "gold21" ? "هر گرم طلای ۲۱ عیار امروز" : name)}$2`],
       [/(<li id="asset-crumb" aria-current="page">)[^<]*(<\/li>)/, `$1${name}$2`],
       [/(<a id="asset-category-link" href=")[^"]*(">)[^<]*(<\/a>)/, `$1/price/${group}/$2${category.name}$3`],
       [/(<h2 id="asset-content-title">)[^<]*(<\/h2>)/, `$1قیمت ${name} امروز$2`],
@@ -409,7 +410,7 @@ function priceAssetMeta(group, slug, name) {
       // سکهٔ پارسیان در مبدل نیست، پس دکمه پنهان می‌ماند و به صفحهٔ ناموجود پیوند نمی‌دهد.
       group === "parsian-coin"
         ? [/(<a class="asset-primary-link" id="asset-hero-convert" href=")[^"]*(">)[^<]*/, `$1/convert/" hidden>مبدل قیمت `]
-        : [/(<a class="asset-primary-link" id="asset-hero-convert" href=")[^"]*(">)[^<]*/, `$1/convert/${slug}-to-irt/$2مبدل قیمت ${name} `]
+        : [/(<a class="asset-primary-link" id="asset-hero-convert" href=")[^"]*(">)[^<]*/, `$1/convert/${slug}-to-irt/$2${slug === "gold21" ? "ماشین حساب طلای ۲۱ عیار" : "مبدل قیمت " + name} `]
     ]
   };
 }
@@ -418,7 +419,7 @@ function priceCategoryMeta(group) {
   const category = PRICE_CATEGORIES[group];
   const date = todayLabel();
   return {
-    title: `قیمت لحظه ای ${category.name} امروز`,
+    title: group === "parsian-coin" ? "قیمت سکه پارسیان امروز | جدول ۵۰ سوت تا ۲٫۱ گرم" : `قیمت لحظه ای ${category.name} امروز`,
     description: `فهرست قیمت لحظه ای ${category.name} امروز. مشاهده قیمت و تغییرات ۲۴ ساعته.`,
     path: `/price/${group}/`,
     slots: [
@@ -904,6 +905,6 @@ for (const file of await readdir(SITE,{recursive:true})) {
     if (body.includes('class="market-menu"')) return start + body + end;
     const rest = body.replace(/<a [^>]*href="\/price\/(?:currency|gold|coin|crypto|parsian-coin)\/"[^>]*>[^<]*<\/a>/g,"");
     return start + rest.replace(/(<a [^>]*href="\/price\/"[^>]*>[^<]*<\/a>)/,"$1"+disclosures) + end;
-  }).replace(/\/assets\/site\.(css|js)\?v=[\w-]+/g,"/assets/site.$1?v=20261218-markets");
+  }).replace(/\/assets\/(app|price)\.js\?v=[\w-]+/g,"/assets/$1.js?v=20261218-intent").replace(/\/assets\/site\.(css|js)\?v=[\w-]+/g,"/assets/site.$1?v=20261218-markets");
   if (rendered !== original) await writeFile(target,rendered);
 }

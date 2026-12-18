@@ -133,3 +133,9 @@ for (const url of urls.filter(u=>u.includes('/price/'))) {
 for (const path of ['gold/gold21','parsian-coin/50-sot','parsian-coin/100-sot','parsian-coin/1-1-gram']) {
   assert.ok(urls.includes('https://tabdex.ir/price/'+path+'/'));
 }
+
+const goldSpot=fs.readFileSync(path.join(root,'price/gold/gold21/index.html'),'utf8');
+const goldCalc=fs.readFileSync(path.join(root,'convert/gold21-to-irt/index.html'),'utf8');
+assert.match(goldSpot, /<title>قیمت طلای ۲۱ عیار امروز/);
+assert.match(goldCalc, /<title>ماشین حساب طلای ۲۱ عیار/);
+assert.match(goldCalc, /href="\/price\/gold\/gold21\/"/);
