@@ -205,6 +205,13 @@ function recordHistoryPoints(array $assets, int $fetchedUnix): int {
 
         $history['updated'] = gmdate('c');
         if (!historyWriteJson(HISTORY_CACHE_FILE, $history)) throw new RuntimeException('history_write_failed');
+        // Keep the large intraday file off the HTML request path.
+        $summary = [];
+        foreach ($history['assets'] as $id => $series) {
+            if (!preg_match('/^(gold|parsian)[0-9]+$/', (string)$id) || !is_array($series)) continue;
+            $summary[$id] = array_slice(historyDailyCloses($series, $time - 14 * 86400), -8);
+        }
+        historyWriteJson($directory . '/price-closes.json', $summary);
         return $time;
     } finally {
         fclose($lock);
