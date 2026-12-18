@@ -140,3 +140,20 @@ assert.ok(goldSpot.includes('<!--price:gold21-->'));
 assert.match(goldSpot, /<title>قیمت طلای ۲۱ عیار امروز/);
 assert.match(goldCalc, /<title>ماشین حساب طلای ۲۱ عیار/);
 assert.match(goldCalc, /href="\/price\/gold\/gold21\/"/);
+
+const marketTitles = new Set();
+for (const url of urls) {
+  const {pathname,searchParams}=new URL(url);
+  const amount=searchParams.get('amount');
+  const html=fs.readFileSync(path.join(root,pathname,amount?'amount-'+amount+'.html':'index.html'),'utf8');
+  assert.equal((html.match(/<details class="market-menu"/g)||[]).length,5,url);
+  if (!/^\/price\/(gold|parsian-coin)\//.test(pathname)) continue;
+  const title=html.match(/<title>(.*?)<\/title>/)[1];
+  assert.ok(!marketTitles.has(title),'Duplicate title '+title);
+  marketTitles.add(title);
+  if (/\/(gold\d+|[\d-]+-(gram|sot))\/$/.test(pathname)) {
+    assert.match(html,/<!--price:(gold|parsian)\d+-->/);
+    assert.ok(html.includes('id="asset-price">در حال دریافت…</strong>'));
+    assert.ok(html.includes('در حال دریافت نرخ لحظه ای</div>'));
+  }
+}
