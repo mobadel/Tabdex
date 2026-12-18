@@ -107,3 +107,53 @@ for (const name of ['paintConversion','paintPairContent','paintRate']) {
  assert.equal(elements.pageTitle.textContent,'تبدیل پنکیک سواپ به تومان');
  assert.equal(elements.pairContentTitle.textContent,'پنکیک سواپ');
 }
+
+for (const slug of ['gold','parsian-coin']) {
+  const page = fs.readFileSync(path.join(root,'price',slug,'index.html'),'utf8');
+  assert.equal((page.match(/<details class="market-menu"/g)||[]).length,5);
+  for (const [,menu] of page.matchAll(/<details class="market-menu"[^>]*>(.*?)<\/details>/g)) {
+    assert.equal((menu.match(/<a href=/g)||[]).length,5);
+    assert.ok(menu.includes('نمایش همه'));
+    for (const [,href] of menu.matchAll(/href="([^"]+)"/g)) assert.ok(urls.includes('https://tabdex.ir'+href),href);
+  }
+  const main=page.split('<main')[1].split('</main>')[0];
+  for (const url of urls.filter(url=>url.includes('/price/'+slug+'/') && !url.endsWith('/'+slug+'/'))) {
+    assert.ok(main.includes('href="'+new URL(url).pathname+'"'),url);
+  }
+}
+
+const robots=fs.readFileSync('robots.txt','utf8');
+assert.ok(robots.includes('Sitemap: https://tabdex.ir/sitemap.xml'));
+assert.doesNotMatch(robots,/^Disallow:\s*\/price/im);
+for (const url of urls.filter(u=>u.includes('/price/'))) {
+  const page=fs.readFileSync(path.join(root,new URL(url).pathname,'index.html'),'utf8');
+  assert.doesNotMatch(page,/<meta[^>]+(?:robots|googlebot)[^>]*(?:noindex|nofollow)/i,url);
+  assert.equal((page.match(/rel="canonical"/g)||[]).length,1,url);
+}
+for (const path of ['gold/gold21','parsian-coin/50-sot','parsian-coin/100-sot','parsian-coin/1-1-gram']) {
+  assert.ok(urls.includes('https://tabdex.ir/price/'+path+'/'));
+}
+
+const goldSpot=fs.readFileSync(path.join(root,'price/gold/gold21/index.html'),'utf8');
+const goldCalc=fs.readFileSync(path.join(root,'convert/gold21-to-irt/index.html'),'utf8');
+assert.ok(goldSpot.includes('<!--price:gold21-->'));
+assert.match(goldSpot, /<title>قیمت طلای ۲۱ عیار امروز/);
+assert.match(goldCalc, /<title>ماشین حساب طلای ۲۱ عیار/);
+assert.match(goldCalc, /href="\/price\/gold\/gold21\/"/);
+
+const marketTitles = new Set();
+for (const url of urls) {
+  const {pathname,searchParams}=new URL(url);
+  const amount=searchParams.get('amount');
+  const html=fs.readFileSync(path.join(root,pathname,amount?'amount-'+amount+'.html':'index.html'),'utf8');
+  assert.equal((html.match(/<details class="market-menu"/g)||[]).length,5,url);
+  if (!/^\/price\/(gold|parsian-coin)\//.test(pathname)) continue;
+  const title=html.match(/<title>(.*?)<\/title>/)[1];
+  assert.ok(!marketTitles.has(title),'Duplicate title '+title);
+  marketTitles.add(title);
+  if (/\/(gold\d+|[\d-]+-(gram|sot))\/$/.test(pathname)) {
+    assert.match(html,/<!--price:(gold|parsian)\d+-->/);
+    assert.ok(html.includes('id="asset-price">در حال دریافت…</strong>'));
+    assert.ok(html.includes('در حال دریافت نرخ لحظه ای</div>'));
+  }
+}

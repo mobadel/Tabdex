@@ -14,8 +14,9 @@ assert.match(htaccess, /\^cms-media\/\.\*\\\.\(\?:php/, "اجرای PHP در پ�
 assert.ok(htaccess.indexOf("panel/render.php") < htaccess.indexOf("RewriteCond %{REQUEST_FILENAME} -f"), "محتوای پنل باید پیش از قاعدهٔ فایل واقعی باشد");
 assert.match(htaccess, /%\{DOCUMENT_ROOT\}\/cms-data\/published\/\$1\.php -f/, "فقط صفحه‌های منتشرشده باید از PHP بگذرند");
 const cmsRules = htaccess.split(/\r?\n/).filter(line => line.includes(" panel/render.php "));
-assert.strictEqual(cmsRules.length, 2);
-for (const rule of cmsRules) {
+assert.strictEqual(cmsRules.length, 3);
+assert.match(cmsRules[2], /gold\|parsian-coin/);
+for (const rule of cmsRules.slice(0,2)) {
   const pattern = new RegExp(rule.trim().split(/\s+/)[1]);
   assert.ok(pattern.test("convert/rahn-ejare/"), "رهن و اجاره باید از مسیر پیش‌نمایش و انتشار پشتیبانی کند");
   assert.ok(!pattern.test("convert/another-tool/"), "ابزارهای دیگر بدون ثبت نباید وارد پنل شوند");

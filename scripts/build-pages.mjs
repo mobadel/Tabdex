@@ -276,7 +276,8 @@ const PAIR_CONTENT = {
    وگرنه «انس طلا» می‌شود «هر انس انس طلا». همین قاعده در unitPrefix
    فایل assets/app.js هم هست و تست هم‌خوانی‌شان را بررسی می‌کند. */
 function metaFor(from, to) {
-  const heading = `تبدیل ${from.name} به ${to.name}`;
+  const calculator = from.slug === "gold21" && to.slug === "irt";
+  const heading = calculator ? "ماشین حساب طلای ۲۱ عیار" : `تبدیل ${from.name} به ${to.name}`;
   const date = todayLabel();
   return {
     heading,
@@ -284,8 +285,8 @@ function metaFor(from, to) {
     toName: to.name,
     fromSlug: from.slug,
     toSlug: to.slug,
-    title: `${heading} | مبدل قیمت`,
-    description: `${heading} با نرخ مرجع بازار. مبدل نرخ ${from.name} به ${to.name}.`,
+    title: calculator ? "ماشین حساب طلای ۲۱ عیار | تبدیل گرم به تومان" : `${heading} | مبدل قیمت`,
+    description: calculator ? "تبدیل وزن طلای ۲۱ عیار از گرم به تومان و محاسبه ارزش طلای خام بدون اجرت." : `${heading} با نرخ مرجع بازار. مبدل نرخ ${from.name} به ${to.name}.`,
     path: `/convert/${from.slug}-to-${to.slug}/`
   };
 }
@@ -391,13 +392,13 @@ function priceAssetMeta(group, slug, name) {
   const category = PRICE_CATEGORIES[group];
   const date = todayLabel();
   return {
-    title: `قیمت لحظه ای ${name} امروز`,
-    description: `قیمت لحظه ای ${name} امروز، میزان تغییر قیمت و اطلاعات بازار ${name}.`,
+    title: slug === "gold21" ? "قیمت طلای ۲۱ عیار امروز | نرخ هر گرم، نمودار و تغییرات" : `قیمت لحظه ای ${name} امروز`,
+    description: slug === "gold21" ? "نرخ محاسباتی هر گرم طلای ۲۱ عیار به تومان، مقایسه با طلای ۱۸ و ۲۴ عیار و نمودار تغییرات قیمت." : `قیمت لحظه ای ${name} امروز، میزان تغییر قیمت و اطلاعات بازار ${name}.`,
     path: `/price/${group}/${slug}/`,
     slots: [
-      [/(<h1 id="asset-title">)[^<]*(<\/h1>)/, `$1قیمت ${name}$2`],
-      [/(<h2 id="btc-chart-title">)[^<]*(<\/h2>)/, `$1نمودار قیمت ${esc(name)}$2`],
-      [/(<svg id="btc-chart-svg"[^>]*\baria-label=")[^"]*(")/, `$1نمودار تاریخی قیمت ${esc(name)}$2`],
+      [/(<h1 id="asset-title">)[^<]*(<\/h1>)/, slug === "gold21" ? "$1قیمت هر گرم طلای ۲۱ عیار امروز$2" : `$1قیمت ${name}$2`],
+      [/(<h2 id="btc-chart-title">)[^<]*(<\/h2>)/, `$1نمودار قیمت ${esc(slug === "gold21" ? "هر گرم طلای ۲۱ عیار امروز" : name)}$2`],
+      [/(<svg id="btc-chart-svg"[^>]*\baria-label=")[^"]*(")/, `$1نمودار تاریخی قیمت ${esc(slug === "gold21" ? "هر گرم طلای ۲۱ عیار امروز" : name)}$2`],
       [/(<li id="asset-crumb" aria-current="page">)[^<]*(<\/li>)/, `$1${name}$2`],
       [/(<a id="asset-category-link" href=")[^"]*(">)[^<]*(<\/a>)/, `$1/price/${group}/$2${category.name}$3`],
       [/(<h2 id="asset-content-title">)[^<]*(<\/h2>)/, `$1قیمت ${name} امروز$2`],
@@ -409,7 +410,7 @@ function priceAssetMeta(group, slug, name) {
       // سکهٔ پارسیان در مبدل نیست، پس دکمه پنهان می‌ماند و به صفحهٔ ناموجود پیوند نمی‌دهد.
       group === "parsian-coin"
         ? [/(<a class="asset-primary-link" id="asset-hero-convert" href=")[^"]*(">)[^<]*/, `$1/convert/" hidden>مبدل قیمت `]
-        : [/(<a class="asset-primary-link" id="asset-hero-convert" href=")[^"]*(">)[^<]*/, `$1/convert/${slug}-to-irt/$2مبدل قیمت ${name} `]
+        : [/(<a class="asset-primary-link" id="asset-hero-convert" href=")[^"]*(">)[^<]*/, `$1/convert/${slug}-to-irt/$2${slug === "gold21" ? "ماشین حساب طلای ۲۱ عیار" : "مبدل قیمت " + name} `]
     ]
   };
 }
@@ -418,7 +419,7 @@ function priceCategoryMeta(group) {
   const category = PRICE_CATEGORIES[group];
   const date = todayLabel();
   return {
-    title: `قیمت لحظه ای ${category.name} امروز`,
+    title: group === "parsian-coin" ? "قیمت سکه پارسیان امروز | جدول ۵۰ سوت تا ۲٫۱ گرم" : `قیمت لحظه ای ${category.name} امروز`,
     description: `فهرست قیمت لحظه ای ${category.name} امروز. مشاهده قیمت و تغییرات ۲۴ ساعته.`,
     path: `/price/${group}/`,
     slots: [
@@ -468,6 +469,24 @@ function popularIcon(slug) {
   return `/assets/flags/${({ usd: "us", aed: "ae", afn: "af", eur: "eu", gbp: "gb", try: "tr", iqd: "iq" })[slug] || slug}.svg`;
 }
 function enrichPage(html, path) {
+  const section = path.match(/^\/price\/(gold|parsian-coin)\/(?:([^/]+)\/)?$/);
+  if (section) {
+    const [,group,current] = section;
+    const slugs = PRICE_GROUPS[group];
+    const index = slugs.indexOf(current);
+    const items = slugs.filter(slug => !current || (slug !== current && Math.abs(slugs.indexOf(slug)-index)<=3));
+    const links = items.map(slug => {
+      const id = group === "gold" ? slug : PARSIAN.find(p => p.slug === slug).id;
+      return `<li><a href="/price/${group}/${slug}/">${esc(priceName(group,slug,id))}<small><!--rate:${id}--></small></a></li>`;
+    }).join("");
+    const related = `<section class="card market-prices"><h2>${group === "gold" ? "مقایسه قیمت طلا" : "مقایسه وزن‌های سکه پارسیان"}</h2><ul>${links}</ul></section>`;
+    html = current ? html.replace("<!--seo-slot-->", related) : html.replace('<section class="market-list-section"', related + '<section class="market-list-section"');
+  }
+  const market = path.match(/^\/price\/(gold|parsian-coin)\/([^/]+)\/$/);
+  if (market) {
+    const id = market[1] === "gold" ? market[2] : PARSIAN.find(p => p.slug === market[2])?.id;
+    if (/^(gold|parsian)\d+$/.test(id)) html = html.replace('<section class="card market-prices"', `<!--price:${id}--><section class="card market-prices"`);
+  }
   const currency = path.match(/^\/price\/currency\/([a-z0-9]+)\/$/);
   if (currency) {
     const key = currency[1] + "-to-irt";
@@ -860,3 +879,32 @@ await writeFile(resolve(SITE,"sitemap.xml"),completeSitemap);
 await writeFile(resolve(ROOT,"sitemap.xml"),completeSitemap);
 
 console.log(`${pagePairs.length} converter pages, ${pricePages} price pages; ${urls.length} canonical URLs with initial HTML.`);
+
+// Render links at build time so discovery and native disclosures work without JS.
+const markets = [
+  ["currency","ارز",["usd","eur","aed","try","iqd"]],
+  ["gold","طلا",["gold18","gold21","gold24","melted","ounce"]],
+  ["coin","سکه",["emami","baharazadi","nim","rob","gerami"]],
+  ["parsian-coin","پارسیان",["50-sot","100-sot","200-sot","500-sot","1-gram"]],
+  ["crypto","ارز دیجیتال",["btc","usdt","eth","sol","xrp"]]
+];
+const disclosures = markets.map(([group,label,slugs]) => {
+  const links = slugs.map(slug => {
+    const asset = priceAssets.find(a => a.group === group && a.slug === slug);
+    if (!asset) throw new Error("Missing nav asset " + slug);
+    return `<a href="/price/${group}/${slug}/">${esc(priceName(group, slug, asset.id))}</a>`;
+  }).join("");
+  return `<details class="market-menu" name="markets"><summary>${label}</summary><div>${links}<a class="market-all" href="/price/${group}/">نمایش همه<span class="market-arrow" aria-hidden="true">←</span></a></div></details>`;
+}).join("");
+const {readdir} = await import("node:fs/promises");
+for (const file of await readdir(SITE,{recursive:true})) {
+  if (!file.endsWith(".html") || /^(panel|api|data|assets)[\\/]/.test(file)) continue;
+  const target = resolve(SITE,file);
+  const original = await readFile(target,"utf8");
+  const rendered = original.replace(/(<nav class="site-nav"[^>]*>)([\s\S]*?)(<\/nav>)/, (_,start,body,end) => {
+    if (body.includes('class="market-menu"')) return start + body + end;
+    const rest = body.replace(/<a [^>]*href="\/price\/(?:currency|gold|coin|crypto|parsian-coin)\/"[^>]*>[^<]*<\/a>/g,"");
+    return start + rest.replace(/(<a [^>]*href="\/price\/"[^>]*>[^<]*<\/a>)/,"$1"+disclosures) + end;
+  }).replace(/\/assets\/(app|price)\.js\?v=[\w-]+/g,"/assets/$1.js?v=20261218-intent").replace(/\/assets\/site\.(css|js)\?v=[\w-]+/g,"/assets/site.$1?v=20261218-markets");
+  if (rendered !== original) await writeFile(target,rendered);
+}
