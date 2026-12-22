@@ -13,6 +13,7 @@ name: Telegram price post
 on:
   schedule:
     - cron: '20 2,8,14,20 * * *'   # ۱۰ دقیقه پیش از نوبت‌های تهران (پشتیبان)
+    - cron: '37 * * * *'   # تلاش دوباره در هر ساعت برای آخرین نوبت ارسال‌نشده
   workflow_dispatch:
     inputs:
       wait:
@@ -33,10 +34,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      # راس ساعت تهران = دقیقهٔ ۳۰ UTC (تهران +۳:۳۰، بدون ساعت تابستانی).
-      # تا ۱۰ دقیقه بعد از راس ساعت هنوز همان اسلات حساب می‌شود و بلافاصله
-      # فرستاده می‌شود؛ تا ۲۵ دقیقه قبلش صبر می‌کند؛ بیرون از این بازه رد
-      # می‌شود تا پستی با ساعت نامرتب نرود.
       - name: تعیین اسلات
         id: slot
         env:
@@ -47,23 +44,11 @@ jobs:
             echo "slot=0" >> "$GITHUB_OUTPUT"; echo "mode=now" >> "$GITHUB_OUTPUT"
             echo "اجرای دستی فوری"; exit 0
           fi
-          prev=$(( ( (now - 1800) / 3600 ) * 3600 + 1800 ))
-          next=$(( prev + 3600 ))
-          if [ $(( now - prev )) -le 600 ]; then slot=$prev
-          elif [ $(( next - now )) -le 1500 ]; then slot=$next
-          else
-            echo "mode=skip" >> "$GITHUB_OUTPUT"
-            echo "::notice::بیرون از بازهٔ اسلات؛ پستی نمی‌رود."; exit 0
-          fi
-          slot_hour=$(TZ=Asia/Tehran date -d "@$slot" '+%H')
-          case "$slot_hour" in
-            00|06|12|18) ;;
-            *)
-              echo "mode=skip" >> "$GITHUB_OUTPUT"
-              echo "::notice::این ساعت در برنامهٔ ارسال خودکار نیست."
-              exit 0
-              ;;
-          esac
+          # Tehran 06:00 = 02:30 UTC. During the last ten minutes
+          # prepare the next post. Otherwise recover the latest due one.
+          period=21600
+          offset=9000
+          slot=$(( (now + 600 - offset) / period * period + offset ))
           echo "slot=$slot" >> "$GITHUB_OUTPUT"; echo "mode=slot" >> "$GITHUB_OUTPUT"
           echo "اسلات: $(TZ=Asia/Tehran date -d @$slot '+%Y-%m-%d %H:%M') تهران"
 
@@ -94,6 +79,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID || '@tabdexir' }}
           SLOT: ${{ steps.slot.outputs.slot }}
         run: |
+          : "${TELEGRAM_BOT_TOKEN:?Missing Telegram token}"
           node scripts/telegram-post.mjs
           mkdir -p .tg-slot && date -u > .tg-slot/sent
 
